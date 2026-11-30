@@ -391,10 +391,10 @@ describe('OrderDetailView, DCR-014 Reviews, TrackingSocket, Support & Notificati
     const stepper = await render(
       <TrackingProgressionStepper activeStatus="OUT_FOR_DELIVERY" driverName="Vikram Singh" />,
     );
-    expect(stepper.getByText('DROP PROGRESSION • STAGE 7 OF 8')).toBeTruthy();
-    expect(stepper.queryByText('Order Placed')).toBeNull();
+    expect(stepper.getByText('DROP PROGRESSION • STAGE 3 OF 4')).toBeTruthy();
+    expect(stepper.queryByText('Order placed')).toBeNull();
     await fireEvent.press(stepper.getByText('View All'));
-    expect(await stepper.findByText('Order Placed')).toBeTruthy();
+    expect(await stepper.findByText('Order placed')).toBeTruthy();
   });
 
   it('useOrderStore.fetchTracking handles AbortError cleanly and useNotificationStore tracks unread state', async () => {

@@ -16,9 +16,9 @@ export interface PermissionSummary {
 let sessionPrompted = false;
 
 /**
- * Requests all essential runtime permissions (Location, Notifications, Contacts, Call/Phone)
- * once on native mobile launch so features like GPS hub detection, receiver contact picking,
- * driver calling, and live order alerts work seamlessly.
+ * Requests essential runtime permissions (Location and Notifications)
+ * once on native mobile launch so features like GPS hub detection and
+ * live order alerts work seamlessly.
  */
 export async function requestStartupPermissions(): Promise<PermissionSummary> {
   const result: PermissionSummary = {
@@ -51,8 +51,6 @@ export async function requestStartupPermissions(): Promise<PermissionSummary> {
       const permissionsToRequest: any[] = [
         PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION,
         PermissionsAndroid.PERMISSIONS.ACCESS_COARSE_LOCATION,
-        PermissionsAndroid.PERMISSIONS.READ_CONTACTS,
-        PermissionsAndroid.PERMISSIONS.CALL_PHONE,
       ];
 
       if (typeof Platform.Version === 'number' && Platform.Version >= 33) {
@@ -65,12 +63,6 @@ export async function requestStartupPermissions(): Promise<PermissionSummary> {
           PermissionsAndroid.RESULTS.GRANTED ||
         grantedMap[PermissionsAndroid.PERMISSIONS.ACCESS_COARSE_LOCATION] ===
           PermissionsAndroid.RESULTS.GRANTED;
-      result.contacts =
-        grantedMap[PermissionsAndroid.PERMISSIONS.READ_CONTACTS] ===
-        PermissionsAndroid.RESULTS.GRANTED;
-      result.phone =
-        grantedMap[PermissionsAndroid.PERMISSIONS.CALL_PHONE] ===
-        PermissionsAndroid.RESULTS.GRANTED;
     } else {
       const locPerm = await Location.requestForegroundPermissionsAsync();
       result.location = locPerm.status === 'granted';
@@ -115,15 +107,6 @@ export async function checkAllPermissions(): Promise<PermissionSummary> {
     ]);
     summary.location = loc.status === 'granted';
     summary.notifications = notif.granted;
-
-    if (Platform.OS === 'android') {
-      const [contactsGranted, phoneGranted] = await Promise.all([
-        PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.READ_CONTACTS).catch(() => false),
-        PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.CALL_PHONE).catch(() => false),
-      ]);
-      summary.contacts = contactsGranted;
-      summary.phone = phoneGranted;
-    }
   } catch {
     // ignore check errors
   }
@@ -132,21 +115,10 @@ export async function checkAllPermissions(): Promise<PermissionSummary> {
 }
 
 export async function requestContactsPermission(): Promise<boolean> {
-  if (Platform.OS !== 'android') return false;
-  try {
-    const status = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.READ_CONTACTS);
-    return status === PermissionsAndroid.RESULTS.GRANTED;
-  } catch {
-    return false;
-  }
+  return false;
 }
 
 export async function requestCallPermission(): Promise<boolean> {
-  if (Platform.OS !== 'android') return true;
-  try {
-    const status = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.CALL_PHONE);
-    return status === PermissionsAndroid.RESULTS.GRANTED;
-  } catch {
-    return false;
-  }
+  // Dialing via tel: / ACTION_DIAL launches the system dialer and needs no runtime permission.
+  return true;
 }

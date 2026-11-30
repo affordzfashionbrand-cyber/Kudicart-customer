@@ -43,7 +43,6 @@ import type { AddressModel } from '@/services/api';
 import { AnimatedPressable } from '@/components/common/animated-pressable';
 import { AddressCard } from '@/components/common/address-card';
 import { reverseGeocodeCoords, geocodePincode } from '@/services/geocoding';
-import { requestContactsPermission } from '@/services/permissionsService';
 
 const bespokeEasing = Easing.bezier(0.32, 0.72, 0, 1);
 
@@ -239,6 +238,7 @@ export const AddressModal = React.memo(function AddressModal({
 
   const handlePickContact = React.useCallback(async () => {
     setReceiverMode('OTHER');
+    setFormError(null);
     if (Platform.OS === 'web' && typeof navigator !== 'undefined' && (navigator as any).contacts?.select) {
       try {
         const picked = await (navigator as any).contacts.select(['name', 'tel'], { multiple: false });
@@ -254,13 +254,6 @@ export const AddressModal = React.memo(function AddressModal({
         }
       } catch {
         // user dismissed or unsupported
-      }
-    }
-    if (Platform.OS === 'android') {
-      const granted = await requestContactsPermission();
-      if (!granted) {
-        setFormError('Contacts permission denied. Enter receiver name & phone manually below.');
-        return;
       }
     }
     setFormError('Enter receiver name & 10-digit phone number below.');

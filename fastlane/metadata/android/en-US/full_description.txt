@@ -1,0 +1,15 @@
+Affordz brings curated fashion, footwear, beauty, and accessories from neighborhood dark store hubs to your doorstep in minutes.
+
+WHAT YOU CAN DO WITH AFFORDZ
+- Browse Curated Collections: Explore Men, Women, Kids, Beauty, Footwear, and Accessories from verified brands and artisan ateliers.
+- Express Hub Delivery: Check 3 km serviceability by GPS or 6-digit Indian PIN code for rapid fulfillment from your nearest active dark store hub.
+- Doorstep Try & Buy: Try eligible dark store fashion items at your doorstep before finalizing what you keep.
+- Live Order Tracking: Follow your order from packing and dispatch to live delivery partner updates on the map, with direct dialer support when a rider is assigned.
+- Flexible Checkout: Pay securely via Razorpay (UPI, cards, netbanking) or Cash on Delivery, with clear split-order totals when ordering across hubs and sellers.
+- Order History, Reviews & Support: Reorder past items, submit verified reviews on delivered purchases, and raise support tickets directly from the app.
+
+PRIVACY & ACCOUNT CONTROLS
+- Phone OTP authentication powered by Firebase Authentication.
+- Manage your profile, saved delivery addresses, and notification preferences in Settings.
+- Request permanent account deletion directly inside App Settings or online at https://affordz.com/delete-account.
+- Read our full Privacy Policy at https://affordz.com/privacy-policy or contact concierge@affordz.in for assistance.

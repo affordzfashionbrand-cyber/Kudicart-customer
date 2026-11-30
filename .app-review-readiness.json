@@ -1,0 +1,23 @@
+{
+  "build": "1.0.0 (1)",
+  "checked_on": "2026-11-30",
+  "enforce": false,
+  "checks": {
+    "demo_account": "todo",
+    "live_backend": "todo",
+    "review_notes": "todo",
+    "screenshots_match_build": "todo",
+    "account_deletion_device_test": "todo",
+    "privacy_labels_match_runtime": "todo",
+    "iap_reachable_by_reviewer": "n/a"
+  },
+  "notes": {
+    "demo_account": "Pending Play Console App Access credentials (phone + OTP reviewer test account) verified against live production backend.",
+    "live_backend": "Pending production API deployment verification and dark-store hub catalog seed check for reviewer test coordinates.",
+    "review_notes": "Pending Play Console review instructions covering Phone OTP login, 3 km hub address selection, Try & Buy, and Razorpay checkout.",
+    "screenshots_match_build": "Pending capture of release build screenshots across phone form factors showing live catalog, Try & Buy, and tracking screens.",
+    "account_deletion_device_test": "In-app deletion (DELETE /api/v1/users/me) and hosted deletion link (https://affordz.com/delete-account) wired in code; pending end-to-end verification on release device.",
+    "privacy_labels_match_runtime": "READ_CONTACTS and CALL_PHONE removed from manifest/startup; hosted privacy policy link (https://affordz.com/privacy-policy) added. Pending Play Console Data Safety form submission matching Firebase Auth/FCM, Google Maps, and Razorpay.",
+    "iap_reachable_by_reviewer": "Affordz is a physical-goods quick-commerce marketplace using Razorpay for physical apparel and lifestyle orders, exempt from Google Play Billing per Google Play Payments policy (D-020)."
+  }
+}

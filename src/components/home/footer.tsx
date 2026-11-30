@@ -1,9 +1,12 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, Linking } from 'react-native';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { Icon } from '@/components/icon';
 import { Fonts } from '@/constants/theme';
+
+const PRIVACY_POLICY_URL = 'https://affordz.com/privacy-policy';
+const DELETE_ACCOUNT_URL = 'https://affordz.com/delete-account';
 
 export const Footer = React.memo(function Footer() {
   const router = useRouter();
@@ -22,6 +25,14 @@ export const Footer = React.memo(function Footer() {
   const handleAboutPress = (item: string) => {
     if (item === 'Express Hubs') {
       router.push('/explore');
+      return;
+    }
+    if (item === 'Privacy Policy') {
+      void Linking.openURL(PRIVACY_POLICY_URL).catch(() => {});
+      return;
+    }
+    if (item === 'Delete Account') {
+      void Linking.openURL(DELETE_ACCOUNT_URL).catch(() => {});
       return;
     }
     router.push({
@@ -141,6 +152,7 @@ export const Footer = React.memo(function Footer() {
             'Express Hubs',
             'Careers',
             'Privacy Policy',
+            'Delete Account',
             'Terms of Service',
           ].map((item, idx) => (
             <TouchableOpacity

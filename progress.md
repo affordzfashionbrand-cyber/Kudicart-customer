@@ -208,9 +208,9 @@
 **Status:** [~]
 
 - [ ] Android release build (Gradle signing/minify/`google-services.json` guard configured; release AAB/APK build pending production signing keystore & `google-services.json`).
-- [ ] Play Store configuration.
+- [ ] Play Store configuration (code/metadata remediation complete; Play Console Data Safety, App Access demo account, Privacy Policy/Deletion URLs, screenshots, and `assetlinks.json` SHA-256 pending).
 
-**Evidence:** Android build configs updated; release artifact compilation not run on local environment without production keystore/`google-services.json`.
+**Evidence:** Android build configs, `.app-review-readiness.json`, and `fastlane/metadata/android/en-US/` updated; `npx tsc --noEmit` exit 0, `npm test` 6/6 suites (44/44 passed), `metadata-audit.py --platform google` exit 0 (`critical=0, high=1, medium=1`), `app-store-compliance-guard.sh` (`v2.5.5`) exit 1 (`critical=2`: physical-goods `GOOGLE-PLAY-BILLING` exempt per `D-020`, `MANUAL-READINESS-UNREAD` in Git Bash). Release AAB/APK compilation not run locally without production keystore/`google-services.json`.
 
 ---
 
@@ -238,6 +238,15 @@ No scope changes recorded.
 ---
 
 # 6. Next Action
+
+**2026-11-30 Play Store Compliance Remediation & Verification (Phases 1 & 4):**
+- **Remediation Summary:** Removed `READ_CONTACTS`, `CALL_PHONE`, and main-manifest `SYSTEM_ALERT_WINDOW` (`app.json`, `AndroidManifest.xml`, `permissionsService.ts`, `address-modal.tsx`, `map-location-picker.tsx`), added `android:autoVerify="true"` HTTPS App Links (`https://affordz.com`, `https://api.affordz.com`), replaced `name@example.com` placeholder (`edit-profile-modal.tsx`), wired hosted `https://affordz.com/privacy-policy` and `https://affordz.com/delete-account` links (`settings-modal.tsx`, `footer.tsx`), and added `.app-review-readiness.json` + `fastlane/metadata/android/en-US/`.
+- **Phase 4 Verification (post-final-edit):**
+  - `npx tsc --noEmit`: **exit 0**
+  - `npm test`: **exit 0** (**6/6 suites, 44/44 tests passed**)
+  - `metadata-audit.py --platform google`: **exit 0** (`critical=0, high=1 [missing standalone privacy_url file], medium=1 [missing standalone contact_email file]`)
+  - `app-store-compliance-guard.sh` (`v2.5.5`): **exit 1** (`critical=2` — `GOOGLE-PLAY-BILLING` exempt for physical-goods commerce per `D-020`, `MANUAL-READINESS-UNREAD` because `python3` is missing in Git Bash; `high=5, medium=2`; resolved `ANDROID-USER-DATA-DISCLOSURE`, `BOTH-PLACEHOLDER`, `GOOGLE-MISSING-PRIVACY-POLICY`, `BOTH-UNSAFE-DEEPLINK`).
+- **Remaining Manual Play Console Items:** App Access demo account, Data Safety form, Privacy Policy/Deletion URLs + contact email in Play Console, production keystore & `google-services.json` release AAB/APK build, `assetlinks.json` SHA-256 fingerprint, store screenshots, and 12-tester / 14-day closed test (if new personal account).
 
 **2026-11-12 Wave 2 Follow-up (`#35` — Native Android Firebase Phone Auth & FCM Parity):**
 - **Native Firebase Auth & FCM Bridge:** Added `@react-native-firebase/app@^26.4.2`, `@react-native-firebase/auth@^26.4.2`, and `@react-native-firebase/messaging@^26.4.2` (`package.json`, corrected `react-native-safe-area-context` to `~5.7.0`), split native vs web bundling cleanly (`src/services/firebaseTypes.ts`, `src/services/firebaseNative.native.ts`, `src/services/firebaseNative.ts`), and wired unified Phone OTP + token refresh (`onIdTokenChanged`, 50-min refresh, `getIdToken`, `signOut`) in `src/services/firebase.ts` and `src/components/auth-modal.tsx`.

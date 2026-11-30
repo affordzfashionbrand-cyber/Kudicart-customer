@@ -24,12 +24,16 @@ import {
   CheckCircle2,
   Info,
   ChevronRight,
+  ExternalLink,
 } from 'lucide-react-native';
 import { useSettingsStore } from '@/store/useSettingsStore';
 import { useAuthStore } from '@/store/useAuthStore';
 import { customerNotificationService } from '@/services/notificationService';
 import { AnimatedPressable } from '@/components/common/animated-pressable';
 import { FontStyles } from '@/constants/theme';
+
+const PRIVACY_POLICY_URL = 'https://affordz.com/privacy-policy';
+const DELETE_ACCOUNT_URL = 'https://affordz.com/delete-account';
 
 interface SettingsModalProps {
   visible: boolean;
@@ -61,6 +65,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const showToast = (msg: string) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 2500);
+  };
+
+  const openHostedUrl = async (url: string, label: string) => {
+    try {
+      await Linking.openURL(url);
+    } catch {
+      Alert.alert('Unable to Open Link', `Please visit ${url} in your browser to view ${label}.`);
+    }
   };
 
   const handleClearCache = async () => {
@@ -487,7 +499,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     setLegalModal({
                       title: 'Privacy Policy & Data Security',
                       content:
-                        'Your personal data (phone number, delivery addresses, and order history) is protected under industry standard encryption and Firebase Authentication protocols. Payment credentials and card numbers are never stored on Affordz servers.',
+                        'Your personal data (phone number, delivery addresses, and order history) is protected under industry standard encryption and Firebase Authentication protocols. Payment credentials and card numbers are never stored on Affordz servers.\n\nFull Policy: https://affordz.com/privacy-policy',
                     })
                   }
                   style={({ pressed }) => ({
@@ -504,6 +516,27 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     <Shield size={15} color="#111111" />
                     <Text style={{ fontSize: 13, fontWeight: '800', color: '#111111' }}>
                       Privacy & Data Encryption
+                    </Text>
+                  </View>
+                  <ChevronRight size={16} color="#8A857D" />
+                </Pressable>
+
+                <Pressable
+                  onPress={() => void openHostedUrl(PRIVACY_POLICY_URL, 'Privacy Policy')}
+                  style={({ pressed }) => ({
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    paddingVertical: 10,
+                    borderBottomWidth: 1,
+                    borderBottomColor: '#F4F1EA',
+                    backgroundColor: pressed ? '#FAF8F5' : 'transparent',
+                  })}
+                >
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <ExternalLink size={15} color="#111111" />
+                    <Text style={{ fontSize: 13, fontWeight: '800', color: '#111111' }}>
+                      Full Privacy Policy (Web)
                     </Text>
                   </View>
                   <ChevronRight size={16} color="#8A857D" />
@@ -532,6 +565,27 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     <Info size={15} color="#111111" />
                     <Text style={{ fontSize: 13, fontWeight: '800', color: '#111111' }}>
                       Grievance Redressal (India)
+                    </Text>
+                  </View>
+                  <ChevronRight size={16} color="#8A857D" />
+                </Pressable>
+
+                <Pressable
+                  onPress={() => void openHostedUrl(DELETE_ACCOUNT_URL, 'Account Deletion Portal')}
+                  style={({ pressed }) => ({
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    paddingVertical: 10,
+                    borderBottomWidth: user ? 1 : 0,
+                    borderBottomColor: '#F4F1EA',
+                    backgroundColor: pressed ? '#FAF8F5' : 'transparent',
+                  })}
+                >
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <ExternalLink size={15} color="#111111" />
+                    <Text style={{ fontSize: 13, fontWeight: '800', color: '#111111' }}>
+                      Account Deletion Portal (Web)
                     </Text>
                   </View>
                   <ChevronRight size={16} color="#8A857D" />

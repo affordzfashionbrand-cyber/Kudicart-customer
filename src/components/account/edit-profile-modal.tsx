@@ -332,7 +332,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
                   <TextInput
                     value={email}
                     onChangeText={setEmail}
-                    placeholder="name@example.com"
+                    placeholder="you@affordz.in"
                     placeholderTextColor="#A0A0A0"
                     keyboardType="email-address"
                     autoCapitalize="none"

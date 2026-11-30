@@ -49,7 +49,6 @@ import {
   GeocodedAddress,
   LocationSuggestion,
 } from '@/services/geocoding';
-import { requestContactsPermission } from '@/services/permissionsService';
 import { AddressModel } from '@/services/api';
 
 // Safe conditional import for react-native-maps
@@ -385,6 +384,7 @@ export const MapLocationPicker: React.FC<MapLocationPickerProps> = ({
 
   const handlePickContact = useCallback(async () => {
     setReceiverMode('OTHER');
+    setFormError(null);
     if (Platform.OS === 'web' && typeof navigator !== 'undefined' && (navigator as any).contacts?.select) {
       try {
         const picked = await (navigator as any).contacts.select(['name', 'tel'], { multiple: false });
@@ -397,13 +397,6 @@ export const MapLocationPicker: React.FC<MapLocationPickerProps> = ({
         }
       } catch {
         // user dismissed
-      }
-    }
-    if (Platform.OS === 'android') {
-      const granted = await requestContactsPermission();
-      if (!granted) {
-        setFormError('Contacts permission denied. Enter receiver name & phone manually.');
-        return;
       }
     }
     setFormError('Enter receiver name & 10-digit phone number below.');
