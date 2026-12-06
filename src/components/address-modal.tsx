@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { CUSTOMER_LIMITS, isValidIndianPhone10, isValidIndianPincode } from '@/utils/validation';
 import {
   View,
   Text,
@@ -352,21 +353,34 @@ export const AddressModal = React.memo(function AddressModal({
       setFormError('Please enter house / flat / apartment details.');
       return;
     }
-    if (newAddress.line1.trim().length < 3) {
-      setFormError('House / flat details must be at least 3 characters.');
+    if (newAddress.line1.trim().length < 3 || newAddress.line1.trim().length > CUSTOMER_LIMITS.ADDRESS_LINE_MAX) {
+      setFormError(`House / flat details must be between 3 and ${CUSTOMER_LIMITS.ADDRESS_LINE_MAX} characters.`);
       return;
     }
-    if (!newAddress.locality.trim()) {
-      setFormError('Please enter street or locality.');
+    if (!newAddress.locality.trim() || newAddress.locality.trim().length > CUSTOMER_LIMITS.LOCALITY_MAX) {
+      setFormError('Please enter a valid street or locality.');
       return;
     }
-    if (!newAddress.city.trim()) {
-      setFormError('Please enter city name.');
+    if (!newAddress.city.trim() || newAddress.city.trim().length > CUSTOMER_LIMITS.CITY_MAX) {
+      setFormError('Please enter a valid city name.');
+      return;
+    }
+    if (receiverMode === 'OTHER') {
+      if (!newAddress.recipientName.trim() || newAddress.recipientName.trim().length < 2) {
+        setFormError('Please enter the receiver name (at least 2 characters).');
+        return;
+      }
+      if (!isValidIndianPhone10(newAddress.recipientPhone)) {
+        setFormError('Please enter a valid 10-digit Indian mobile number for the receiver.');
+        return;
+      }
+    } else if (newAddress.recipientPhone.trim() && !isValidIndianPhone10(newAddress.recipientPhone)) {
+      setFormError('Please enter a valid 10-digit Indian mobile number.');
       return;
     }
     const cleanPin = newAddress.pincode.replace(/\D/g, '');
-    if (cleanPin.length !== 6) {
-      setFormError('Please enter a valid 6-digit postal PIN code.');
+    if (!isValidIndianPincode(cleanPin)) {
+      setFormError('Please enter a valid 6-digit Indian postal PIN code (cannot start with 0).');
       return;
     }
 
@@ -392,7 +406,7 @@ export const AddressModal = React.memo(function AddressModal({
     }
 
     const payload = {
-      label: newAddress.label.trim(),
+      label: newAddress.label.trim() || 'Home',
       recipientName: newAddress.recipientName.trim() || undefined,
       recipientPhone: newAddress.recipientPhone.trim() || undefined,
       line1: newAddress.line1.trim(),

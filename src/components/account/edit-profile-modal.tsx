@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { CUSTOMER_LIMITS, isValidEmail, isValidIndianPhone10 } from '@/utils/validation';
 import {
   View,
   Text,
@@ -54,8 +55,16 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
       setValidationError('Name must be at least 2 characters long.');
       return;
     }
-    if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+    if (name.trim().length > CUSTOMER_LIMITS.NAME_MAX) {
+      setValidationError(`Name cannot exceed ${CUSTOMER_LIMITS.NAME_MAX} characters.`);
+      return;
+    }
+    if (email.trim() && !isValidEmail(email)) {
       setValidationError('Please enter a valid email address.');
+      return;
+    }
+    if (phone.trim() && !isValidIndianPhone10(phone)) {
+      setValidationError('Please enter a valid 10-digit Indian mobile number.');
       return;
     }
 

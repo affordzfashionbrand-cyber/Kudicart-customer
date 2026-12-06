@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { CUSTOMER_LIMITS } from '@/utils/validation';
 import {
   View,
   Text,
@@ -117,8 +118,18 @@ export default function SupportScreen() {
   }, [router]);
 
   const handleSubmit = async () => {
-    if (!subject.trim() || !message.trim()) {
+    const trimmedSubject = subject.trim();
+    const trimmedMessage = message.trim();
+    if (!trimmedSubject || !trimmedMessage) {
       Alert.alert('Incomplete Form', 'Please provide both a subject and details for your inquiry.');
+      return;
+    }
+    if (trimmedSubject.length < 3 || trimmedSubject.length > CUSTOMER_LIMITS.SUBJECT_MAX) {
+      Alert.alert('Invalid Subject', `Subject must be between 3 and ${CUSTOMER_LIMITS.SUBJECT_MAX} characters.`);
+      return;
+    }
+    if (trimmedMessage.length < 10 || trimmedMessage.length > CUSTOMER_LIMITS.MESSAGE_MAX) {
+      Alert.alert('Invalid Message', `Inquiry message must be between 10 and ${CUSTOMER_LIMITS.MESSAGE_MAX} characters.`);
       return;
     }
 

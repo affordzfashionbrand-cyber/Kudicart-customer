@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { CUSTOMER_LIMITS } from '@/utils/validation';
 import {
   View,
   Text,
@@ -278,6 +279,11 @@ export default function TrackingScreen() {
 
   const handleSubmitRating = useCallback(async () => {
     if (isSubmittingReview || !effectiveOrderId || !canRateOrder) return;
+    const trimmedComment = reviewComment.trim();
+    if (trimmedComment.length > CUSTOMER_LIMITS.REVIEW_MAX) {
+      Alert.alert('Feedback Too Long', `Feedback cannot exceed ${CUSTOMER_LIMITS.REVIEW_MAX} characters.`);
+      return;
+    }
     setIsSubmittingReview(true);
     try {
       const orderSnapshot = currentOrder ? { ...currentOrder, status: activeStatus } : null;
@@ -295,7 +301,7 @@ export default function TrackingScreen() {
         effectiveOrderId,
         selectedRating,
         selectedTags,
-        reviewComment,
+        trimmedComment,
         targetProductId || undefined,
       );
       setIsEditingRating(false);

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { CUSTOMER_LIMITS, CUSTOMER_PATTERNS, isValidGstin } from '@/utils/validation';
 import {
   View,
   Text,
@@ -332,7 +333,14 @@ export default function CheckoutScreen() {
   // Coupon Handlers
   const handleApplyCouponCode = useCallback(async (codeToApply: string) => {
     const cleanCode = codeToApply.trim().toUpperCase();
-    if (!cleanCode) return;
+    if (!cleanCode) {
+      setCouponFeedback({ type: 'error', text: 'Please enter a coupon code.' });
+      return;
+    }
+    if (!CUSTOMER_PATTERNS.COUPON_CODE.test(cleanCode)) {
+      setCouponFeedback({ type: 'error', text: 'Coupon code must be 3-50 alphanumeric characters, hyphens, or underscores.' });
+      return;
+    }
     const res = await applyCoupon(cleanCode);
     if (res.success) {
       setCouponFeedback({ type: 'success', text: `Saved ${formatPrice(res.discount || 0)} with ${cleanCode}!` });
@@ -392,8 +400,16 @@ export default function CheckoutScreen() {
     }
 
     const cleanGstin = gstin?.trim().toUpperCase() || '';
-    if (needGstInvoice && cleanGstin && !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(cleanGstin)) {
-      const msg = 'Invalid GSTIN format. Please enter a valid 15-character GSTIN (e.g. 29AABCU9603R1ZM).';
+    if (needGstInvoice && (!cleanGstin || !isValidGstin(cleanGstin))) {
+      const msg = !cleanGstin
+        ? 'Please enter your 15-character GSTIN for a GST invoice.'
+        : 'Invalid GSTIN format. Please enter a valid 15-character GSTIN (e.g. 29AABCU9603R1ZM).';
+      setGstinError(msg);
+      setPaymentError(msg);
+      return;
+    }
+    if (needGstInvoice && gstBusinessName && gstBusinessName.trim().length > CUSTOMER_LIMITS.GST_BUSINESS_MAX) {
+      const msg = `Business name cannot exceed ${CUSTOMER_LIMITS.GST_BUSINESS_MAX} characters.`;
       setGstinError(msg);
       setPaymentError(msg);
       return;

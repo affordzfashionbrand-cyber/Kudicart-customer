@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { CUSTOMER_LIMITS } from '@/utils/validation';
 import {
   View,
   Text,
@@ -303,8 +304,13 @@ Payment Method: ${inv.paymentMethod} (${inv.paymentStatus})`;
   };
 
   const handleSubmitReview = async () => {
-    if (!reviewComment.trim()) {
-      Alert.alert('Incomplete Review', 'Please write a brief comment describing your fitting experience.');
+    const trimmedComment = reviewComment.trim();
+    if (trimmedComment.length < CUSTOMER_LIMITS.REVIEW_MIN) {
+      Alert.alert('Incomplete Review', `Please write at least ${CUSTOMER_LIMITS.REVIEW_MIN} characters describing your fitting experience.`);
+      return;
+    }
+    if (trimmedComment.length > CUSTOMER_LIMITS.REVIEW_MAX) {
+      Alert.alert('Review Too Long', `Review cannot exceed ${CUSTOMER_LIMITS.REVIEW_MAX} characters.`);
       return;
     }
     if (!canReviewOrder) {

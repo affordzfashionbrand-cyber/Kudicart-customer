@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { CUSTOMER_LIMITS, isValidCoordinates, isValidIndianPhone10, isValidIndianPincode } from '@/utils/validation';
 import {
   View,
   Text,
@@ -427,21 +428,29 @@ export const MapLocationPicker: React.FC<MapLocationPickerProps> = ({
 
   // Save the address to backend (Customer ID)
   const handleSaveAddress = async () => {
-    if (!houseNumber.trim()) {
+    if (!houseNumber.trim() || houseNumber.trim().length > CUSTOMER_LIMITS.ADDRESS_LINE_MAX) {
       setFormError('Please enter Flat / House / Building Number.');
       return;
     }
-    if (!locality.trim()) {
+    if (!locality.trim() || locality.trim().length > CUSTOMER_LIMITS.LOCALITY_MAX) {
       setFormError('Please enter Locality / Area.');
       return;
     }
-    if (!recipientName.trim()) {
-      setFormError('Please enter Receiver Name.');
+    if (!recipientName.trim() || recipientName.trim().length < 2 || recipientName.trim().length > CUSTOMER_LIMITS.NAME_MAX) {
+      setFormError('Please enter a valid Receiver Name (at least 2 characters).');
       return;
     }
-    const cleanReceiverPhone = recipientPhone.replace(/\D/g, '');
-    if (cleanReceiverPhone.length < 10) {
-      setFormError('Please enter a valid 10-digit Receiver Phone Number.');
+    if (!isValidIndianPhone10(recipientPhone)) {
+      setFormError('Please enter a valid 10-digit Indian Receiver Phone Number.');
+      return;
+    }
+    const cleanPin = pincode.trim().replace(/\D/g, '');
+    if (!isValidIndianPincode(cleanPin)) {
+      setFormError('Please enter a valid 6-digit Indian PIN code.');
+      return;
+    }
+    if (!isValidCoordinates(coords?.latitude, coords?.longitude)) {
+      setFormError('Please select a valid location on the map.');
       return;
     }
 

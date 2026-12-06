@@ -8,6 +8,7 @@ import {
   verifyFirebasePhoneCode,
 } from '@/services/firebase';
 import { useAuthStore } from '@/store/useAuthStore';
+import { isValidIndianPhone10, normalizeIndianPhone10 } from '@/utils/validation';
 import { AlertCircle, ArrowRight, CheckCircle2, ShieldCheck, X } from 'lucide-react-native';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -196,12 +197,12 @@ export function AuthModal({ visible, onClose, onSuccess }: AuthModalProps) {
   };
 
   const handleGetOtp = async () => {
-    const clean = phoneNumber.replace(/\D/g, '');
-    if (!clean || clean.length < 10) {
-      setError('Please enter a valid 10-digit mobile number.');
+    const clean10 = normalizeIndianPhone10(phoneNumber);
+    if (!isValidIndianPhone10(phoneNumber)) {
+      setError('Please enter a valid 10-digit Indian mobile number starting with 6-9.');
       return;
     }
-    const formattedPhone = `+91 ${clean.slice(-10)}`;
+    const formattedPhone = `+91 ${clean10}`;
     setError(null);
     setIsGettingOtp(true);
 
