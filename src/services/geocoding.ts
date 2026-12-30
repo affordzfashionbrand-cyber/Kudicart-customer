@@ -111,6 +111,33 @@ export function formatIndianAddress(parts: {
   return cleanPin ? `${baseAddress} - ${cleanPin}` : baseAddress;
 }
 
+function getGoogleMapsApiKey(): string {
+  return (process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY || '').trim();
+}
+
+interface GoogleAddressComponent {
+  long_name: string;
+  short_name: string;
+  types: string[];
+}
+
+function parseGoogleAddressComponents(components: GoogleAddressComponent[] = []) {
+  const find = (...types: string[]) =>
+    components.find((c) => types.some((t) => c.types.includes(t)))?.long_name || '';
+
+  const streetNumber = find('street_number');
+  const route = find('route');
+  const road = [streetNumber, route].filter(Boolean).join(' ');
+  const locality =
+    find('sublocality_level_1', 'sublocality', 'neighborhood', 'locality') || 'Local Area';
+  const suburb = find('sublocality_level_2', 'administrative_area_level_3');
+  const city = sanitizeCity(find('locality', 'administrative_area_level_2') || 'Chennai');
+  const state = find('administrative_area_level_1') || 'Tamil Nadu';
+  const pincode = find('postal_code').replace(/\D/g, '').slice(0, 6);
+
+  return { road, locality, suburb, city, state, pincode };
+}
+
 /**
  * Geocode a 6-digit Indian Postal Code to coordinates and locality details.
  */
@@ -138,59 +165,45 @@ export async function geocodePincode(pincode: string): Promise<GeocodedAddress |
     };
   }
 
-  // 2. OpenStreetMap Nominatim with timeout
-  try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 4000);
-    const url = `https://nominatim.openstreetmap.org/search?postalcode=${encodeURIComponent(
-      cleanPin,
-    )}&country=India&format=json&addressdetails=1`;
-    const res = await fetch(url, {
-      headers: { 'User-Agent': 'Kudicart-App/1.0 (customer-app-geocoding)' },
-      signal: controller.signal,
-    });
-    clearTimeout(timeout);
+  // 2. Google Maps Geocoding API (D-021)
+  const googleMapsKey = getGoogleMapsApiKey();
+  if (googleMapsKey) {
+    try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 4000);
+      const url = `https://maps.googleapis.com/maps/api/geocode/json?components=${encodeURIComponent(
+        `postal_code:${cleanPin}|country:IN`,
+      )}&key=${encodeURIComponent(googleMapsKey)}`;
+      const res = await fetch(url, { signal: controller.signal });
+      clearTimeout(timeout);
 
-    if (res.ok) {
-      const data = await res.json();
-      if (Array.isArray(data) && data.length > 0) {
-        const item = data[0];
-        const lat = parseFloat(item.lat);
-        const lon = parseFloat(item.lon);
-        const addr = item.address || {};
-        const locality =
-          addr.suburb ||
-          addr.neighbourhood ||
-          addr.town ||
-          addr.village ||
-          addr.county ||
-          addr.district ||
-          'Local Area';
-        const suburb = addr.town || addr.county || '';
-        const city = sanitizeCity(addr.city || addr.state_district || 'Chennai');
-        const state = addr.state || 'Tamil Nadu';
-
-        const formatted = formatIndianAddress({
-          locality,
-          suburb,
-          city,
-          state,
-          pincode: cleanPin,
-        });
-
-        return {
-          latitude: lat,
-          longitude: lon,
-          locality,
-          city,
-          state,
-          pincode: cleanPin,
-          formattedAddress: formatted,
-        };
+      if (res.ok) {
+        const data = await res.json();
+        const first = data?.status === 'OK' ? data.results?.[0] : null;
+        const loc = first?.geometry?.location;
+        if (first && typeof loc?.lat === 'number' && typeof loc?.lng === 'number') {
+          const parsed = parseGoogleAddressComponents(first.address_components);
+          const formatted = formatIndianAddress({
+            locality: parsed.locality,
+            suburb: parsed.suburb,
+            city: parsed.city,
+            state: parsed.state,
+            pincode: cleanPin,
+          });
+          return {
+            latitude: loc.lat,
+            longitude: loc.lng,
+            locality: parsed.locality,
+            city: parsed.city,
+            state: parsed.state,
+            pincode: cleanPin,
+            formattedAddress: formatted,
+          };
+        }
       }
+    } catch (googleErr) {
+      console.warn('[Geocoding] Google Maps pincode query failed:', googleErr);
     }
-  } catch (nomErr) {
-    console.warn('[Geocoding] Nominatim query failed:', nomErr);
   }
 
   // 3. Fallback to India Post Postal Pincode API
@@ -305,75 +318,63 @@ export async function searchLocations(
     }
   }
 
-  // Query Nominatim for broader street/area suggestions
-  try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 4500);
-    if (signal) {
-      signal.addEventListener('abort', () => controller.abort(), { once: true });
-    }
-    const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(
-      trimmed,
-    )}&countrycodes=in&format=json&addressdetails=1&limit=6`;
-    const res = await fetch(url, {
-      headers: { 'User-Agent': 'Kudicart-App/1.0 (customer-app-autocomplete)' },
-      signal: controller.signal,
-    });
-    clearTimeout(timeout);
+  // Query Google Maps Geocoding API for broader street/area suggestions (D-021)
+  const googleMapsKey = getGoogleMapsApiKey();
+  if (googleMapsKey) {
+    try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 4500);
+      if (signal) {
+        signal.addEventListener('abort', () => controller.abort(), { once: true });
+      }
+      const url = `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(
+        trimmed,
+      )}&components=country:IN&key=${encodeURIComponent(googleMapsKey)}`;
+      const res = await fetch(url, { signal: controller.signal });
+      clearTimeout(timeout);
 
-    if (res.ok) {
-      const data = await res.json();
-      if (Array.isArray(data)) {
-        for (let i = 0; i < data.length; i++) {
-          const item = data[i];
-          const lat = parseFloat(item.lat);
-          const lon = parseFloat(item.lon);
-          if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
-          const addr = item.address || {};
-          const road = addr.road || addr.neighbourhood || '';
-          const loc =
-            addr.suburb ||
-            addr.neighbourhood ||
-            addr.town ||
-            addr.village ||
-            addr.county ||
-            addr.city_district ||
-            item.name ||
-            'Selected Area';
-          const city = sanitizeCity(addr.city || addr.town || addr.state_district || 'Chennai');
-          const state = addr.state || 'Tamil Nadu';
-          const pin = (addr.postcode || '').replace(/\D/g, '').slice(0, 6);
-          const key = `${loc.toLowerCase()}|${pin || lat.toFixed(3)}`;
-          if (seenKeys.has(key)) continue;
-          seenKeys.add(key);
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.status === 'OK' && Array.isArray(data.results)) {
+          for (let i = 0; i < Math.min(data.results.length, 6); i++) {
+            const item = data.results[i];
+            const lat = item?.geometry?.location?.lat;
+            const lon = item?.geometry?.location?.lng;
+            if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+            const parsed = parseGoogleAddressComponents(item.address_components);
+            const key = `${parsed.locality.toLowerCase()}|${parsed.pincode || lat.toFixed(3)}`;
+            if (seenKeys.has(key)) continue;
+            seenKeys.add(key);
 
-          const title = road && road.toLowerCase() !== loc.toLowerCase()
-            ? `${road}, ${loc}`
-            : `${loc}, ${city}`;
-          const subtitle = formatIndianAddress({
-            road: road || undefined,
-            locality: loc,
-            city,
-            state,
-            pincode: pin || undefined,
-          });
-          localMatches.push({
-            id: `nom-${item.place_id || i}`,
-            title,
-            subtitle,
-            latitude: lat,
-            longitude: lon,
-            locality: loc,
-            city,
-            state,
-            pincode: pin,
-          });
+            const title =
+              parsed.road && parsed.road.toLowerCase() !== parsed.locality.toLowerCase()
+                ? `${parsed.road}, ${parsed.locality}`
+                : `${parsed.locality}, ${parsed.city}`;
+            const subtitle = formatIndianAddress({
+              road: parsed.road || undefined,
+              locality: parsed.locality,
+              city: parsed.city,
+              state: parsed.state,
+              pincode: parsed.pincode || undefined,
+            });
+            localMatches.push({
+              id: `gmaps-${item.place_id || i}`,
+              title,
+              subtitle,
+              latitude: lat,
+              longitude: lon,
+              locality: parsed.locality,
+              city: parsed.city,
+              state: parsed.state,
+              pincode: parsed.pincode,
+            });
+          }
         }
       }
-    }
-  } catch (err) {
-    if ((err as any)?.name !== 'AbortError') {
-      console.warn('[Geocoding] Autocomplete search failed:', err);
+    } catch (err) {
+      if ((err as any)?.name !== 'AbortError') {
+        console.warn('[Geocoding] Google Maps autocomplete search failed:', err);
+      }
     }
   }
 
@@ -433,55 +434,54 @@ export async function reverseGeocodeCoords(
     }
   }
 
-  // 2. On Web or Native fallback: use OpenStreetMap Nominatim
-  try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 4000);
-    const url = `https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=json&addressdetails=1`;
-    const res = await fetch(url, {
-      headers: { 'User-Agent': 'Kudicart-App/1.0 (customer-app-reverse-geocode)' },
-      signal: controller.signal,
-    });
-    clearTimeout(timeout);
+  // 2. Google Maps Reverse Geocoding API (D-021)
+  const googleMapsKey = getGoogleMapsApiKey();
+  if (googleMapsKey) {
+    try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 4000);
+      const url = `https://maps.googleapis.com/maps/api/geocode/json?latlng=${latitude},${longitude}&key=${encodeURIComponent(
+        googleMapsKey,
+      )}`;
+      const res = await fetch(url, { signal: controller.signal });
+      clearTimeout(timeout);
 
-    if (res.ok) {
-      const data = await res.json();
-      const addr = data.address || {};
-      road = addr.road || addr.residential || addr.pedestrian || addr.footway || '';
-      locality =
-        addr.suburb ||
-        addr.neighbourhood ||
-        addr.quarter ||
-        addr.residential ||
-        addr.village ||
-        locality;
-      suburb = addr.town || addr.city_district || addr.county || '';
-      city = sanitizeCity(addr.city || addr.town || addr.state_district || city);
-      state = addr.state || state;
-      pincode = (addr.postcode || pincode).replace(/\D/g, '').slice(0, 6);
+      if (res.ok) {
+        const data = await res.json();
+        const first = data?.status === 'OK' ? data.results?.[0] : null;
+        if (first) {
+          const parsed = parseGoogleAddressComponents(first.address_components);
+          road = parsed.road || road;
+          locality = parsed.locality || locality;
+          suburb = parsed.suburb || suburb;
+          city = parsed.city || city;
+          state = parsed.state || state;
+          pincode = parsed.pincode || pincode;
 
-      const formattedAddress = formatIndianAddress({
-        road,
-        locality,
-        suburb,
-        city,
-        state,
-        pincode,
-      });
+          const formattedAddress = formatIndianAddress({
+            road,
+            locality,
+            suburb,
+            city,
+            state,
+            pincode,
+          });
 
-      return {
-        latitude,
-        longitude,
-        road,
-        locality,
-        city,
-        state,
-        pincode,
-        formattedAddress,
-      };
+          return {
+            latitude,
+            longitude,
+            road,
+            locality,
+            city,
+            state,
+            pincode,
+            formattedAddress,
+          };
+        }
+      }
+    } catch (googleErr) {
+      console.warn('[Geocoding] Google Maps reverse geocode failed:', googleErr);
     }
-  } catch (webErr) {
-    console.warn('[Geocoding] Web Nominatim reverse geocode fallback:', webErr);
   }
 
   const fallbackFormatted = formatIndianAddress({
