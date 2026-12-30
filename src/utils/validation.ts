@@ -1,5 +1,5 @@
 /**
- * Shared field validation utilities and length limits for Kudicart-customer.
+ * Shared field validation utilities and length limits for Affordz Customer.
  */
 
 export const CUSTOMER_LIMITS = {

@@ -1,4 +1,4 @@
-// Multi-Angle Luxury Editorial Product Galleries for KudiCart / Affordz
+// Multi-Angle Luxury Editorial Product Galleries for Affordz
 
 export interface GalleryShot {
   uri: string;

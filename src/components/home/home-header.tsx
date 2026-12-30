@@ -57,7 +57,7 @@ export const HomeHeader = React.memo(function HomeHeader({
           marginBottom: 10,
         }}
       >
-        {/* Affordz 3D Cyan Letter "A" Branding & Delivery selector */}
+        {/* Affordz Logo & Delivery selector */}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <Image
             source={require('@/assets/images/logo-removebg-preview.png')}
